@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vales de Refeição</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #f5f7fa; 
+            padding: 15px;
+        }
+        h1 { 
+            text-align: center; 
+            color: #1a1a1a; 
+            margin-bottom: 10px; 
+            font-size: 22px; 
+        }
+        .btn-editar {
+            display: block;
+            width: 90%;
+            max-width: 400px;
+            margin: 15px auto;
+            padding: 14px;
+            background: #ffc107;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-editar:hover { background: #e0a800; }
+
+        /* GRID 2 COLUNAS */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            max-width: 800px;
+            margin: 0 auto 20px;
+        }
+        @media (max-width: 480px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .recibo {
+            background: white;
+            border: 2px solid #007bff;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .recibo:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0,123,255,0.2);
+        }
+        .barraca { 
+            font-weight: bold; 
+            font-size: 17px; 
+            color: #007bff; 
+        }
+        .prato { 
+            font-size: 15px; 
+            color: #333; 
+            margin: 3px 0;
+        }
+        .valor { 
+            font-weight: bold; 
+            color: #e67e22; 
+            font-size: 16px; 
+            text-align: center; 
+            margin: 6px 0;
+        }
+        .fixo { 
+            font-weight: bold; 
+            color: #28a745; 
+            font-size: 16px; 
+            text-align: center; 
+            margin: 6px 0;
+        }
+        .pago { 
+            color: #dc3545; 
+            font-weight: bold; 
+            font-size: 15px; 
+            text-align: center;
+        }
+
+        /* TELA DE EDIÇÃO */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .modal h2 { 
+            text-align: center; 
+            color: #007bff; 
+            margin-bottom: 20px;
+        }
+        .recibo-edit {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+        }
+        .recibo-edit h3 {
+            margin: 0 0 10px;
+            color: #007bff;
+            font-size: 16px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .btn {
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-salvar {
+            background: #28a745;
+            color: white;
+        }
+        .btn-fechar {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-salvar:hover { background: #218838; }
+        .btn-fechar:hover { background: #5a6268; }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>VALES DE REFEIÇÃO</h1>
+<button class="btn-editar" onclick="abrirEdicao()">EDITAR TODOS OS RECIBOS</button>
+
+<div class="grid" id="gridRecibos">
+    <!-- 10 recibos gerados por JS -->
+</div>
+
+<!-- MODAL DE EDIÇÃO (SEGUNDA TELA) -->
+<div class="modal" id="modalEdicao">
+    <div class="modal-content">
+        <h2>Editar Todos os Recibos</h2>
+        <div id="listaEdicao">
+            <!-- Recibos editáveis gerados por JS -->
+        </div>
+        <button class="btn btn-salvar" onclick="salvarTodos()">SALVAR TODOS</button>
+        <button class="btn btn-fechar" onclick="fecharModal()">FECHAR</button>
+    </div>
+</div>
+
+<div class="footer">
+    Clique no recibo → Imprime com valor atual | Botão amarelo → Editar
+</div>
+
+<script>
+    // Dados padrão
+    const recibosPadrao = [
+        null,
+        { barraca: "Barraca 1", prato: "Prato 1 - Feijoada Completa", valor: "R$ 25,00" },
+        { barraca: "Barraca 1", prato: "Prato 2 - Churrasco Misto", valor: "R$ 30,00" },
+        { barraca: "Barraca 2", prato: "Prato 1 - Lasanha Bolonhesa", valor: "R$ 22,00" },
+        { barraca: "Barraca 2", prato: "Prato 2 - Strogonoff", valor: "R$ 28,00" },
+        { barraca: "Barraca 3", prato: "Prato 1 - Parmegiana", valor: "R$ 35,00" },
+        { barraca: "Barraca 3", prato: "Prato 2 - Frango a Passarinho", valor: "R$ 20,00" },
+        { barraca: "Barraca 4", prato: "Prato 1 - Macarrão ao Molho", valor: "R$ 18,00" },
+        { barraca: "Barraca 4", prato: "Prato 2 - Pizza Calabresa", valor: "R$ 40,00" },
+        { barraca: "Barraca 5", prato: "Prato 1 - Baião de Dois", valor: "R$ 25,00" },
+        { barraca: "Barraca 5", prato: "Prato 2 - Carne de Sol", valor: "R$ 38,00" }
+    ];
+
+    // Carrega recibos na tela principal
+    function carregarRecibos() {
+        const grid = document.getElementById('gridRecibos');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 10; i++) {
+            const data = JSON.parse(localStorage.getItem(`recibo${i}`)) || recibosPadrao[i];
+            const div = document.createElement('div');
+            div.className = 'recibo';
+            div.innerHTML = `
+                <div class="barraca">${data.barraca}</div>
+                <div class="prato">${data.prato}</div>
+                <div class="valor">${data.valor}</div>
+                <div class="fixo">Vale 1</div>
+                <div class="pago">Pago</div>
+            `;
+            div.onclick = () => imprimirRecibo(i, data);
+            grid.appendChild(div);
+        }
+    }
+
+    // Imprime ao clicar
+    function imprimirRecibo(id, recibo) {
+        const data = new Date().toLocaleString('pt-BR');
+        const jsonData = [
+            { type: 0, content: recibo.barraca, bold: 1, align: 1, format: 3 },
+            { type: 0, content: recibo.prato, bold: 0, align: 1, format: 0 },
+            { type: 0, content: recibo.valor, bold: 1, align: 1, format: 2 },
+            { type: 0, content: "Vale 1", bold: 1, align: 1, format: 1 },
+            { type: 0, content: "Pago", bold: 1, align: 1, format: 1 },
+            { type: 0, content: data, bold: 0, align: 1, format: 0 },
+            { type: 0, content: " ", bold: 0, align: 0, format: 0 },
+            { type: 0, content: "Obrigado!", bold: 1, align: 1, format: 0 }
+        ];
+
+        const url = `my.bluetoothprint.scheme://data:application/json;base64,${btoa(JSON.stringify(jsonData))}`;
+        window.location.href = url;
+    }
+
+    // Abre tela de edição
+    function abrirEdicao() {
+        const lista = document.getElementById('listaEdicao');
+        lista.innerHTML = '';
+        for (let i = 1; i <= 10; i++) {
+            const data = JSON.parse(localStorage.getItem(`recibo${i}`)) || recibosPadrao[i];
+            const div = document.createElement('div');
+            div.className = 'recibo-edit';
+            div.innerHTML = `
+                <h3>Recibo ${i}</h3>
+                <input type="text" id="editBarraca${i}" value="${data.barraca}" placeholder="Barraca" />
+                <input type="text" id="editPrato${i}" value="${data.prato}" placeholder="Prato" />
+                <input type="text" id="editValor${i}" value="${data.valor}" placeholder="Valor (ex: R$ 25,00)" />
+            `;
+            lista.appendChild(div);
+        }
+        document.getElementById('modalEdicao').style.display = 'block';
+    }
+
+    // Salva todos os recibos
+    function salvarTodos() {
+        for (let i = 1; i <= 10; i++) {
+            const barraca = document.getElementById(`editBarraca${i}`).value.trim() || recibosPadrao[i].barraca;
+            const prato = document.getElementById(`editPrato${i}`).value.trim() || recibosPadrao[i].prato;
+            const valor = document.getElementById(`editValor${i}`).value.trim() || recibosPadrao[i].valor;
+            localStorage.setItem(`recibo${i}`, JSON.stringify({ barraca, prato, valor }));
+        }
+        alert("Todos os recibos foram salvos!");
+        carregarRecibos();
+        fecharModal();
+    }
+
+    // Fecha modal
+    function fecharModal() {
+        document.getElementById('modalEdicao').style.display = 'none';
+    }
+
+    // Inicializa
+    document.addEventListener('deviceready', carregarRecibos, false);
+    window.onload = carregarRecibos;
+</script>
+
+</body>
+</html>
